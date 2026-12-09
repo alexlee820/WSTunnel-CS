@@ -1,11 +1,13 @@
-﻿using DotNetty.Buffers;
+using DotNetty.Buffers;
 using DotNetty.Transport.Channels;
+using System;
 using System.Net.WebSockets;
+using System.Threading.Tasks;
 
 namespace WSTunnel
 {
     /// <summary>
-    /// 包处理
+    /// Handles packets for a legacy C# tunnel connection.
     /// </summary>
     public class TunnelHandler : SimpleChannelInboundHandler<IByteBuffer>
     {
@@ -37,7 +39,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 通道激活
+        /// Called when the channel becomes active.
         /// </summary>
         /// <param name="context"></param>
         public override void ChannelActive(IChannelHandlerContext context)
@@ -56,6 +58,7 @@ namespace WSTunnel
 
         private async Task ConnectAsync()
         {
+            var channelContext = ctx ?? throw new InvalidOperationException("TCP channel is not active.");
             var buffer = new byte[1024 * 1024];
 
             while (client?.State == WebSocketState.Open)
@@ -66,10 +69,11 @@ namespace WSTunnel
                 if (receiveResult.Count > 0)
                 {
                     var bfw = Unpooled.Buffer();
-                    //解密
-                    var dd = param.Decrypt(buffer, 0, receiveResult.Count);
+                    // Decrypt the payload.
+                    var dd = param.Decrypt(buffer, 0, receiveResult.Count)
+                        ?? throw new InvalidOperationException("Encryption service is not initialized.");
                     bfw.WriteBytes(dd, 0, dd.Length);
-                    await ctx.WriteAndFlushAsync(bfw);
+                    await channelContext.WriteAndFlushAsync(bfw);
                     //Console.WriteLine($"======================= ReceiveAsync {receiveResult.Count}: \n{BitConverter.ToString(buffer, 0, receiveResult.Count).Replace('-', ' ')}");
                 }
             }
@@ -81,7 +85,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 通道关闭
+        /// Called when the channel closes.
         /// </summary>
         /// <param name="context"></param>
         public override void ChannelInactive(IChannelHandlerContext context)
@@ -98,10 +102,10 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 接收到一个包
+        /// Called when a packet is received.
         /// </summary>
-        /// <param name="ctx">上下文</param>
-        /// <param name="text">文本内容</param>
+        /// <param name="ctx">Channel context</param>
+        /// <param name="msg">Message buffer</param>
         protected override void ChannelRead0(IChannelHandlerContext ctx, IByteBuffer msg)
         {
             this.ctx = ctx;
@@ -115,8 +119,9 @@ namespace WSTunnel
             var len = msg.ReadableBytes;
             var bytes = new byte[len];
             msg.ReadBytes(bytes, 0, len);
-            var ee = param.Encrypt(bytes, 0, bytes.Length);
-            var task = client.SendAsync(ee, WebSocketMessageType.Binary, true, default);
+            var ee = param.Encrypt(bytes, 0, bytes.Length)
+                ?? throw new InvalidOperationException("Encryption service is not initialized.");
+            var task = client.SendAsync(new ArraySegment<byte>(ee), WebSocketMessageType.Binary, true, default);
             task.ConfigureAwait(false).GetAwaiter().GetResult();
             //Console.WriteLine($"======================= SendAsync {msg.ReaderIndex} {len}: \n{BitConverter.ToString(bytes).Replace('-', ' ')}");
         }

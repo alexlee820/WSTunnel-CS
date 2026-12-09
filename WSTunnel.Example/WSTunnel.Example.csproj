@@ -1,14 +1,28 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net48</TargetFramework>
+		<OutputType>Library</OutputType>
+		<LangVersion>8.0</LangVersion>
+		<Nullable>enable</Nullable>
+		<AssemblyName>WSTunnel.Example</AssemblyName>
+		<RootNamespace>WSTunnel.Example</RootNamespace>
+		<OutputPath>bin\</OutputPath>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+		<GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+		<SatelliteResourceLanguages>zh;zh-Hans</SatelliteResourceLanguages>
+	</PropertyGroup>
 
-  <PropertyGroup>
-    <TargetFramework>net6.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-	<SatelliteResourceLanguages>zh;zh-Hans</SatelliteResourceLanguages>
-  </PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\WSTunnel\WSTunnel.csproj" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\WSTunnel\WSTunnel.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<Reference Include="System.Web" />
+	</ItemGroup>
 
+	<ItemGroup>
+		<Content Include="Global.asax" />
+		<Content Include="Web.config" />
+	</ItemGroup>
 </Project>

@@ -6,14 +6,14 @@ using System.Threading.Tasks;
 namespace WSTunnel
 {
     /// <summary>
-    /// 扩展
+    /// Extensions
     /// </summary>
     public static class WSTunnelExtensions
     {
         /// <summary>
-        /// 注册 WSTunnel
+        /// Registers WSTunnel
         /// </summary>
-        /// <param name="services">服务集合</param>
+        /// <param name="services">Service collection</param>
         /// <returns></returns>
         public static IServiceCollection AddWSTunnel(this IServiceCollection services)
         {

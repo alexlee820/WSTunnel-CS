@@ -1,4 +1,4 @@
-﻿using DotNetty.Buffers;
+using DotNetty.Buffers;
 using DotNetty.Transport.Channels;
 using Microsoft.Extensions.Logging;
 using System;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace WSTunnel
 {
     /// <summary>
-    /// 客户端
+    /// Client
     /// </summary>
     public class TunnelHandler : SimpleChannelInboundHandler<IByteBuffer>
     {
@@ -54,7 +54,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 通道激活
+        /// Channel activated
         /// </summary>
         /// <param name="context"></param>
         public override void ChannelActive(IChannelHandlerContext context)
@@ -64,7 +64,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 通道关闭
+        /// Channel closed
         /// </summary>
         /// <param name="context"></param>
         public override void ChannelInactive(IChannelHandlerContext context)
@@ -78,7 +78,7 @@ namespace WSTunnel
 
         protected override void ChannelRead0(IChannelHandlerContext ctx, IByteBuffer msg)
         {
-            //尚未初始化完成
+            //Initialization is incomplete
             if (webSocket == null || param == null)
             {
                 ctx.CloseAsync();
@@ -89,20 +89,22 @@ namespace WSTunnel
             var len = msg.ReadableBytes;
             var bytes = new byte[len];
             msg.ReadBytes(bytes, 0, len);
-            var ee = param.Encrypt(bytes, 0, bytes.Length);
-            var task = webSocket.SendAsync(ee, WebSocketMessageType.Binary, true, cancellationToken);
+            var ee = param.Encrypt(bytes, 0, bytes.Length)
+                ?? throw new InvalidOperationException("Encryption service is not initialized.");
+            var task = webSocket.SendAsync(new ArraySegment<byte>(ee), WebSocketMessageType.Binary, true, cancellationToken);
             task.ConfigureAwait(false).GetAwaiter().GetResult();
             //Console.WriteLine($"======================= SendAsync: {msg.ReaderIndex} {len}\n{Encoding.UTF8.GetString(bytes)}");
         }
 
         /// <summary>
-        /// 开始处理
+        /// Starts handling
         /// </summary>
         /// <param name="webSocket"></param>
         /// <param name="param"></param>
         /// <returns></returns>
         public async Task Handle(WebSocket webSocket, TunnelParam param)
         {
+            var channelContext = ctx ?? throw new InvalidOperationException("TCP channel is not active.");
             this.webSocket = webSocket;
             this.param = param;
             param.InitializeEncryptionService();
@@ -118,11 +120,12 @@ namespace WSTunnel
             {
                 if (receiveResult.Count > 0)
                 {
-                    //解密
-                    var dd = param.Decrypt(buffer, 0, receiveResult.Count);
+                    //Decrypt
+                    var dd = param.Decrypt(buffer, 0, receiveResult.Count)
+                        ?? throw new InvalidOperationException("Encryption service is not initialized.");
                     var bfw = Unpooled.Buffer();
                     bfw.WriteBytes(dd, 0, dd.Length);
-                    await ctx.WriteAndFlushAsync(bfw);
+                    await channelContext.WriteAndFlushAsync(bfw);
                     //Console.WriteLine($"======================= ReceiveAsync: {dd.Length}: \n{Encoding.UTF8.GetString(buffer, 0, receiveResult.Count)}");
                 }
 

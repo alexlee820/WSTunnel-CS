@@ -348,3 +348,19 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# Local credentials and cloud test artifacts
+.ec2-test/
+.aws/
+.ssh/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.ppk
+id_rsa*
+id_ed25519*
+credentials.json
+secrets.json

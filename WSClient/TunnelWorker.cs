@@ -1,13 +1,16 @@
-﻿using DotNetty.Handlers.Logging;
+using DotNetty.Handlers.Logging;
 using DotNetty.Transport.Bootstrapping;
 using DotNetty.Transport.Channels;
 using DotNetty.Transport.Channels.Sockets;
+using System;
 using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace WSTunnel
 {
     /// <summary>
-    /// 隧道工
+    /// Runs a legacy C# tunnel listener.
     /// </summary>
     public class TunnelWorker
     {
@@ -64,12 +67,12 @@ namespace WSTunnel
     }
 
     /// <summary>
-    /// Task 扩展
+    /// Task extensions.
     /// </summary>
     public static class TaskExtensions
     {
         /// <summary>
-        /// 等待取消
+        /// Waits until the token is canceled.
         /// </summary>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>

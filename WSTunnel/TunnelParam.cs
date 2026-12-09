@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
@@ -9,12 +9,12 @@ using System.Text.Json.Serialization;
 namespace WSTunnel
 {
     /// <summary>
-    /// 连接参数
+    /// Connection parameters
     /// </summary>
     public class TunnelParam
     {
         /// <summary>
-        /// 参数加密密码
+        /// Parameter encryption password
         /// </summary>
         [JsonIgnore]
         public static byte[] param_key = Encoding.UTF8.GetBytes("x6nkUPpSyAVxCTWW");
@@ -22,19 +22,19 @@ namespace WSTunnel
 #if __WSCLIENT__
 
         /// <summary>
-        /// 服务器地址
+        /// Server address
         /// </summary>
         [JsonIgnore]
-        public static Uri server { get; set; }
+        public static Uri server { get; set; } = null!;
 
         /// <summary>
-        /// 主机名
+        /// Host name
         /// </summary>
         [JsonIgnore]
         public IPAddress bind_host { get; set; } = IPAddress.Any;
 
         /// <summary>
-        /// 端口
+        /// Port
         /// </summary>
         [JsonIgnore]
         public int bind_port { get; set; }
@@ -42,28 +42,28 @@ namespace WSTunnel
 #endif
 
         /// <summary>
-        /// 时间戳，服务端会校验该时间，如果相差超过2分钟，将关闭
+        /// Timestamp. The server validates it and closes the connection if the difference exceeds 2 minutes
         /// </summary>
         public DateTime time { get; set; }
 
         /// <summary>
-        /// 目标主机名
+        /// Target host name
         /// </summary>
-        public string host { get; set; }
+        public string host { get; set; } = null!;
 
         /// <summary>
-        /// 目标端口
+        /// Target port
         /// </summary>
         public int port { get; set; }
 
         /// <summary>
-        /// 密钥，随机生成
+        /// Randomly generated key
         /// </summary>
-        public string key { get; set; }
+        public string key { get; set; } = null!;
 
-        private Aes aes;
-        private ICryptoTransform decryptor;
-        private ICryptoTransform encryptor;
+        private Aes aes = null!;
+        private ICryptoTransform decryptor = null!;
+        private ICryptoTransform encryptor = null!;
 
         public string ToAccessToken()
         {
@@ -82,7 +82,7 @@ namespace WSTunnel
         private static Random rnd = new Random();
 
         /// <summary>
-        /// 生成随机加密密钥
+        /// Generates a random encryption key
         /// </summary>
         /// <returns></returns>
         public static string GetRandomKey()
@@ -97,7 +97,7 @@ namespace WSTunnel
             if (string.IsNullOrWhiteSpace(access_token))
                 return null;
 
-            var bytes = Convert.FromBase64String(access_token.Split(' ', StringSplitOptions.RemoveEmptyEntries).Last());
+            var bytes = Convert.FromBase64String(access_token.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Last());
             using var aes = Aes.Create();
             aes.Key = param_key;
             aes.Mode = CipherMode.ECB;
@@ -109,7 +109,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 初始化加密服务
+        /// Initializes the encryption service
         /// </summary>
         public void InitializeEncryptionService()
         {
@@ -122,7 +122,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 销毁加密服务
+        /// Disposes of the encryption service
         /// </summary>
         public void DestroyEncryptionService()
         {
@@ -132,7 +132,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 加密
+        /// Encrypts data
         /// </summary>
         /// <param name="inputBuffer"></param>
         /// <param name="inputOffset"></param>
@@ -142,7 +142,7 @@ namespace WSTunnel
             => encryptor?.TransformFinalBlock(inputBuffer, inputOffset, inputCount);
 
         /// <summary>
-        /// 解密
+        /// Decrypts data
         /// </summary>
         /// <param name="inputBuffer"></param>
         /// <param name="inputOffset"></param>

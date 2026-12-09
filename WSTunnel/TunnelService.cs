@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace WSTunnel
 {
     /// <summary>
-    /// 客户端服务
+    /// Client service
     /// </summary>
     public class TunnelService
     {
@@ -38,7 +38,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 初始化网络回复
+        /// Initializes the TCP socket channel
         /// </summary>
         protected void InitializeTcpSocketChannel()
         {
@@ -68,7 +68,7 @@ namespace WSTunnel
         }
 
         /// <summary>
-        /// 开始交互
+        /// Starts communication
         /// </summary>
         /// <param name="webSocket"></param>
         /// <param name="param"></param>

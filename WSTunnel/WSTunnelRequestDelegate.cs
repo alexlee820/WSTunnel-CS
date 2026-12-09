@@ -1,55 +1,111 @@
-﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
-using System.Linq;
 using System.Net.WebSockets;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Web;
+using System.Web.WebSockets;
 
 namespace WSTunnel
 {
     /// <summary>
-    /// WebSocket 请求处理
+    /// ASP.NET 4.8 WebSocket request handler.
     /// </summary>
-    public class WSTunnelRequestDelegate
+    public class WSTunnelRequestDelegate : HttpTaskAsyncHandler
     {
+        private static IServiceProvider serviceProvider = CreateDefaultServiceProvider();
+
         /// <summary>
-        /// WebSocket 请求处理
+        /// Dependency injection container used by the application. It can be replaced in Application_Start in Global.asax.
         /// </summary>
-        /// <param name="context"></param>
-        /// <returns></returns>
-        public static async Task Request(HttpContext context)
+        public static IServiceProvider ServiceProvider
         {
-            if (!context.WebSockets.IsWebSocketRequest)
+            get => serviceProvider;
+            set => serviceProvider = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
+        /// <inheritdoc />
+        public override Task ProcessRequestAsync(HttpContext context)
+        {
+            return Request(context);
+        }
+
+        /// <summary>
+        /// Handles WebSocket requests for classic ASP.NET.
+        /// </summary>
+        public static Task Request(HttpContext context)
+        {
+            if (context == null)
+                throw new ArgumentNullException(nameof(context));
+
+            if (!context.IsWebSocketRequest)
             {
-                context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                return;
+                context.Response.StatusCode = 400;
+                return Task.CompletedTask;
             }
 
-            context.Request.Headers.TryGetValue("Authorization", out var hh);
-            var access_token = hh.ToString();
-            if (string.IsNullOrEmpty(access_token))
+            var accessToken = context.Request.Headers["Authorization"];
+            if (string.IsNullOrEmpty(accessToken))
             {
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                return;
+                context.Response.StatusCode = 401;
+                return Task.CompletedTask;
             }
 
             TunnelParam? param = null;
             try
             {
-                param = TunnelParam.ParseAccessToken(access_token);
+                param = TunnelParam.ParseAccessToken(accessToken);
             }
             catch { }
+
             if (param == null || Math.Abs((DateTime.Now - param.time).TotalSeconds) > 120)
             {
-                context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                return;
+                context.Response.StatusCode = 400;
+                return Task.CompletedTask;
             }
 
-            using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
-            var tcpClientService = context.Request.HttpContext.RequestServices.GetRequiredService<TunnelService>();
-            var r = await tcpClientService.Handle(webSocket, param);
-            if (webSocket.CloseStatus == null)
-                await webSocket.CloseOutputAsync(r ? WebSocketCloseStatus.NormalClosure : WebSocketCloseStatus.InternalServerError, null, default);
+            var tunnelService = ServiceProvider.GetRequiredService<TunnelService>();
+            context.AcceptWebSocketRequest(socketContext =>
+                HandleWebSocket(socketContext.WebSocket, tunnelService, param));
+
+            // The callback Task returned by AcceptWebSocketRequest keeps the WebSocket request alive.
+            return Task.CompletedTask;
         }
+
+        private static async Task HandleWebSocket(
+            WebSocket webSocket,
+            TunnelService tunnelService,
+            TunnelParam param)
+        {
+            using (webSocket)
+            {
+                var result = await tunnelService.Handle(webSocket, param).ConfigureAwait(false);
+                if (webSocket.State == WebSocketState.Open && webSocket.CloseStatus == null)
+                {
+                    await webSocket.CloseOutputAsync(
+                        result ? WebSocketCloseStatus.NormalClosure : WebSocketCloseStatus.InternalServerError,
+                        null,
+                        CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private static IServiceProvider CreateDefaultServiceProvider()
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+            services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+            services.AddWSTunnel();
+            return services.BuildServiceProvider();
+        }
+    }
+
+    /// <summary>
+    /// Short handler name used in Web.config.
+    /// </summary>
+    public sealed class WSTunnelHttpHandler : WSTunnelRequestDelegate
+    {
     }
 }
